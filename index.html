@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Worker Payment Form</title>
+<style>
+body{font-family:Poppins,Roboto,sans-serif;background:#f4f6f9;padding:20px}
+.container{max-width:500px;margin:auto;background:#fff;padding:24px;border-radius:12px;box-shadow:0 5px 20px rgba(0,0,0,.1)}
+h2{text-align:center;color:#1976d2;margin-bottom:20px}
+input,button{width:100%;padding:12px 16px;margin-bottom:16px;border-radius:8px;border:1px solid #ccc;font-size:16px}
+button{background:#1976d2;color:#fff;border:none;cursor:pointer;font-weight:600}
+button:hover{background:#1259a7}
+
+/* Modal */
+.modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);align-items:center;justify-content:center;z-index:9999}
+.modal-content{background:#fff;padding:24px;border-radius:12px;max-width:400px;text-align:center;position:relative}
+.modal-content button{margin-top:16px;width:auto}
+.close{position:absolute;top:10px;right:16px;font-size:20px;font-weight:bold;cursor:pointer}
+</style>
+</head>
+<body>
+
+<div class="container">
+    <h2>Worker Payment Form</h2>
+    <input type="text" id="workerId" placeholder="Worker ID" required>
+    <input type="date" id="payDate" required>
+    <input type="number" id="amount" placeholder="Amount" required>
+    <button onclick="submitPayment()">Submit Payment</button>
+</div>
+
+<!-- MODAL -->
+<div class="modal" id="modal">
+    <div class="modal-content" id="modalContent">
+        <span class="close" onclick="closeModal()">&times;</span>
+        <p id="modalMessage"></p>
+        <button onclick="closeModal()">Close</button>
+    </div>
+</div>
+
+<script>
+const workerSheetCSV="https://docs.google.com/spreadsheets/d/e/2PACX-1vScKUqfoXQNBZy7kPYd6bYpHV8_KsOMTDAA-Rx9PI03rZRUkoRHIz25htZDEuyhf8SerewYetdOgJai/pub?output=csv";
+const formAction="https://docs.google.com/forms/d/e/1FAIpQLSet-y_-ZbU2F2QXW70kbGDRljRGmp8Z2zSq-Wt9nkXrFNK96Q/formResponse";
+
+let registeredWorkers=[];
+
+// Load registered worker IDs
+fetch(workerSheetCSV)
+.then(r=>r.text())
+.then(t=>{
+    const rows=t.split("\n").slice(1);
+    rows.forEach(r=>{
+        const cols=r.split(",");
+        if(cols[1]) registeredWorkers.push(cols[1].trim()); // Column B
+    });
+});
+
+// Modal functions
+function showModal(msg){
+    document.getElementById("modalMessage").innerText=msg;
+    document.getElementById("modal").style.display="flex";
+}
+function closeModal(){document.getElementById("modal").style.display="none"}
+
+// Submit Payment
+function submitPayment(){
+    const id=document.getElementById("workerId").value.trim();
+    const date=document.getElementById("payDate").value;
+    const amount=document.getElementById("amount").value.trim();
+
+    if(!id || !date || !amount){ showModal("All fields are required!"); return;}
+
+    // Check if worker ID is registered
+    if(!registeredWorkers.includes(id)){
+        showModal("Invalid Worker ID! Only registered workers can submit payment.");
+        return;
+    }
+
+    // Submit via POST to Google Form using fetch
+    const formData=new FormData();
+    formData.append("entry.248272162", id);
+    formData.append("entry.369206805", date);
+    formData.append("entry.2126337244", amount);
+
+    fetch(formAction, {method:"POST",mode:"no-cors",body:formData})
+    .then(()=>{
+        showModal("Payment submitted successfully!");
+        document.getElementById("workerId").value="";
+        document.getElementById("payDate").value="";
+        document.getElementById("amount").value="";
+    })
+    .catch(()=>{
+        showModal("Error submitting payment. Please try again.");
+    });
+}
+</script>
+</body>
+</html>
